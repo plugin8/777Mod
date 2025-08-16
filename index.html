@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GHOST</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Segoe UI','SF Pro Display',-apple-system,BlinkMacSystemFont,sans-serif;
+      background: linear-gradient(135deg,#0d2818,#1a3a29,#28563d);
+      color:#fff; min-height:100vh; overflow:hidden; position:relative;
+    }
+    .glass {
+      background: rgba(0,40,20,0.15);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0,255,157,0.15);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    #particles{ position:fixed; inset:0; z-index:-1; pointer-events:none; }
+    #passwordOverlay{
+      position:fixed; inset:0; display:flex; justify-content:center; align-items:center; flex-direction:column;
+      z-index:10000; background: radial-gradient(circle at center, rgba(7,44,16,0.9), rgba(0,15,8,0.95));
+    }
+    .login-card{
+      background: rgba(0,30,15,0.15);
+      padding: 40px 50px; border-radius:24px;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0,255,157,0.2);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 40px rgba(0,255,157,0.1) inset;
+      text-align:center; max-width:90%; width: 460px; transform-style:preserve-3d; transform:perspective(1000px);
+    }
+    .login-header{ margin-bottom: 18px; }
+    .login-header h2{
+      font-size:2.2rem; font-weight:600; margin-bottom:8px; letter-spacing:1px;
+      background: linear-gradient(to right,#00ff9d,#a0ffc9);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      text-shadow:0 2px 4px rgba(0,0,0,0.2);
+    }
+    .login-header p{ font-size:1rem; opacity:.85; letter-spacing:.5px; }
+    .input-group{ position:relative; margin-bottom:16px; }
+    #passwordInput{
+      padding: 14px 16px; font-size:1.05rem; border-radius:12px; border:none; outline:none; width:100%;
+      background: rgba(0,30,15,0.2); color:white; border: 1px solid rgba(0,255,157,0.2); transition:.3s ease;
+    }
+    #passwordInput:focus{
+      border-color: rgba(0,255,157,0.6); background: rgba(0,255,157,0.05);
+      box-shadow: 0 0 0 4px rgba(0,255,157,0.15);
+    }
+    #passwordInput::placeholder{ color: rgba(200,255,220,0.5); }
+    .row { display:flex; gap:10px; }
+    .login-btn, .reset-btn{
+      padding: 14px 0; font-size:1.05rem; background: linear-gradient(145deg,#00d18c,#006633);
+      color:white; border:none; border-radius:12px; cursor:pointer; box-shadow: 0 8px 20px rgba(0,255,157,0.3),
+      inset 0 4px 10px rgba(255,255,255,0.2); transition:.3s ease; width:100%; font-weight:600; letter-spacing:1px; text-transform:uppercase; position:relative; overflow:hidden; z-index:1;
+    }
+    .login-btn:hover{ transform: translateY(-2px); }
+    #errorMsg{ color:#ff8080; margin-top:8px; font-size:.95rem; min-height:24px; font-weight:500; }
+    iframe{ width:100vw; height:100vh; border:none; display:block; z-index:1; }
+    #vipPanel{
+      position:fixed; top:20px; left:50%; transform:translateX(-50%); width:90%; max-width:1000px;
+      padding:16px 24px; display:none; justify-content:space-between; align-items:center; z-index:10000;
+      border-radius:18px; transition:.4s cubic-bezier(.175,.885,.32,1.275);
+      background: rgba(7,44,16,0.5); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+      border:1px solid rgba(0,255,157,0.2);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25), 0 0 30px rgba(0,255,157,0.1) inset;
+    }
+    #vipPanel span{ white-space:nowrap; display:flex; align-items:center; font-size:1.05rem; }
+    .ai-value{
+      color:#fff; font-weight:600; text-shadow:0 0 8px rgba(0,255,157,0.7);
+      background: rgba(0,255,157,0.15); padding:4px 12px; border-radius:8px; min-width:80px; text-align:center;
+    }
+    #toggleIcon{
+      position:fixed; bottom:30px; right:30px; width:64px; height:64px; font-size:30px; border-radius:50%;
+      background: linear-gradient(145deg, rgba(0,255,157,0.7), rgba(0,102,51,0.7));
+      color:white; border:1px solid rgba(0,255,157,0.4);
+      box-shadow:0 0 20px rgba(0,255,157,0.5), 0 0 30px rgba(0,234,157,0.4), inset 0 0 15px rgba(0,234,157,0.3);
+      display:none; cursor:pointer; z-index:10001; transition:.3s ease; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    @keyframes float { 0%{transform:translateY(0)} 50%{transform:translateY(-10px)} 100%{transform:translateY(0)} }
+    .float{ animation: float 4s ease-in-out infinite; }
+    @media (max-width:768px){
+      #vipPanel{ flex-direction:column; padding:14px; top:10px; width:95%; }
+      #vipPanel span{ margin-bottom:10px; width:100%; justify-content:space-between; }
+      .login-card{ padding:30px; width:90%; }
+      .login-header h2{ font-size:1.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="particles"></div>
+
+  <!-- Password Overlay -->
+  <div id="passwordOverlay">
+    <div class="login-card float">
+      <div class="login-header">
+        <h2>777 BIGWIN</h2>
+        <p>Enter your password to continue</p>
+      </div>
+
+      <div class="input-group">
+        <input type="password" id="passwordInput" placeholder="Enter Password" autocomplete="off" />
+      </div>
+
+      <div class="row">
+        <button class="login-btn" id="unlockBtn">Unlock</button>
+      </div>
+
+      <div id="errorMsg"></div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <iframe id="mainFrame" src="https://www.777bigwingame.org/#/login" style="display:none;"></iframe>
+
+  <div id="vipPanel" ondblclick="hidePanel()">
+    <span><span class="period-label">Period :</span> <span id="period1m">—</span></span>
+    <span><span class="timer-label">Next Time :</span> <span id="timer1m">—</span></span>
+    <span><span class="ai-label">AI Prediction:</span> <span id="randomWord" class="ai-value">Big</span></span>
+    <span style="display:flex; gap:8px;">
+      <button class="reset-btn" style="padding:8px 12px; text-transform:none;" id="hideToolbarBtn">Hide</button>
+      <button class="reset-btn" style="padding:8px 12px; text-transform:none;" id="signOutBtn">Sign out</button>
+    </span>
+  </div>
+
+  <button id="toggleIcon" title="Show Panel">👻</button>
+
+  <script>
+    // ===== CONFIG =====
+    const CORRECT_PASSWORDS = ["Ghost277","vipghost225","vip225","proghost225"];
+    const STORAGE_KEY = "vipAccess_v3";
+    const DEFAULT_EXPIRY = 259200; // 3 days in seconds
+
+    (function initParticles(){
+      const container = document.getElementById('particles');
+      const count = 60;
+      for(let i=0;i<count;i++){
+        const d=document.createElement('div');
+        d.style.position='absolute';
+        const s = Math.random()*10+2;
+        d.style.width = d.style.height = s+'px';
+        d.style.background='rgba(0,255,157,0.2)';
+        d.style.borderRadius='50%';
+        d.style.left=(Math.random()*100)+'%';
+        d.style.top=(Math.random()*100)+'%';
+        d.style.boxShadow='0 0 10px rgba(0,255,157,0.5)';
+        d.style.zIndex='-1';
+        const duration = Math.random()*20+10;
+        d.style.animation = `float ${duration}s ease-in-out infinite`;
+        d.style.animationDelay = (Math.random()*5)+'s';
+        container.appendChild(d);
+      }
+    })();
+
+    function setAccess(){
+      const now = Math.floor(Date.now()/1000);
+      const payload = {version:3, at:now, exp: now + DEFAULT_EXPIRY};
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+    function getAccess(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      try{
+        const obj = JSON.parse(raw);
+        if(obj.version !== 3) return null;
+        const now = Math.floor(Date.now()/1000);
+        if(now <= obj.exp) return obj;
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }catch(e){ return null; }
+    }
+    function clearAccess(){
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem("vipAccess");
+      localStorage.removeItem("vipAccess_v2");
+    }
+    function showMainUI(){
+      document.getElementById("passwordOverlay").style.display = "none";
+      document.getElementById("mainFrame").style.display = "block";
+      document.getElementById("vipPanel").style.display = "flex";
+    }
+    function showLogin(){
+      document.getElementById("passwordOverlay").style.display = "flex";
+      document.getElementById("mainFrame").style.display = "none";
+      document.getElementById("vipPanel").style.display = "none";
+    }
+    async function checkPassword(){
+      const input = document.getElementById("passwordInput");
+      const val = input.value.trim();
+      const errorMsg = document.getElementById("errorMsg");
+      if(CORRECT_PASSWORDS.includes(val)){
+        setAccess();
+        showMainUI();
+        errorMsg.textContent = "";
+      }else{
+        errorMsg.textContent = "❌ Incorrect password. Please try again.";
+        input.style.borderColor = "#ff4d4d";
+        input.style.boxShadow = "0 0 0 4px rgba(255,77,77,0.2)";
+        document.querySelector(".login-card").animate(
+          [{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(10px)'},{transform:'translateX(-10px)'},{transform:'translateX(0)'}],
+          {duration: 400}
+        );
+      }
+    }
+
+    const vipPanel = document.getElementById('vipPanel');
+    const toggleIcon = document.getElementById('toggleIcon');
+    function hidePanel(){ vipPanel.style.display='none'; toggleIcon.style.display='block'; }
+    function showPanel(){ vipPanel.style.display='flex'; toggleIcon.style.display='none'; }
+    toggleIcon.addEventListener('click', showPanel);
+
+    let lastMinute = -1;
+    const words = ['Big','Small'];
+    function updateData(){
+      if(vipPanel.style.display === "none") return;
+      const now = new Date();
+      const s = now.getUTCSeconds();
+      const remainingSeconds = 60 - s;
+      const m = now.getUTCMinutes();
+      const h = now.getUTCHours();
+      const totalMin = h*60 + m;
+      if(s === 0 && lastMinute !== m){
+        document.getElementById('randomWord').textContent = words[Math.floor(Math.random()*words.length)];
+        lastMinute = m;
+      }
+      const y = now.getUTCFullYear();
+      const mo = String(now.getUTCMonth()+1).padStart(2,'0');
+      const d = String(now.getUTCDate()).padStart(2,'0');
+      const dateStr = `${y}${mo}${d}`;
+      const periodNumber = dateStr + '1000' + String(10001 + totalMin);
+      document.getElementById('period1m').textContent = periodNumber;
+      const formatted = `00:${String(remainingSeconds).padStart(2,'0')}`;
+      const timerEl = document.getElementById('timer1m');
+      timerEl.textContent = formatted;
+      if(remainingSeconds < 10){
+        timerEl.style.color = '#ff4d4d';
+        timerEl.style.textShadow = '0 0 8px rgba(255,77,77,0.7)';
+      }else{
+        timerEl.style.color = '#00ff9d';
+        timerEl.style.textShadow = '0 0 8px rgba(0,255,157,0.7)';
+      }
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", checkPassword);
+    document.getElementById("passwordInput").addEventListener("keypress", function(e){ if(e.key === "Enter") checkPassword(); });
+    document.getElementById("signOutBtn").addEventListener("click", function(){ clearAccess(); showLogin(); });
+
+    document.getElementById("hideToolbarBtn").addEventListener("click", function(){
+      hidePanel();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if(localStorage.getItem("vipAccess")) localStorage.removeItem("vipAccess");
+      if(getAccess()){ showMainUI(); } else { showLogin(); }
+      updateData();
+      setInterval(updateData, 1000);
+    });
+  </script>
+</body>
+</html>
